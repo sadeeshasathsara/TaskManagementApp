@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTasks } from '../../context/TaskContext';
 import { useToast } from '../../context/ToastContext';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { COLORS, HIT_SLOP } from '../../theme';
 import {
   RootStackParamList,
@@ -61,6 +62,7 @@ export default function HomeScreen() {
     deleteTask,
   } = useTasks();
   const { showToast } = useToast();
+  const keyboardHeight = useKeyboardHeight();
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -261,7 +263,9 @@ export default function HomeScreen() {
           data={tasks}
           keyExtractor={item => item.id}
           ListHeaderComponent={renderHeader}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: 24 + keyboardHeight }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           onEndReached={loadMoreTasks}
           onEndReachedThreshold={0.4}

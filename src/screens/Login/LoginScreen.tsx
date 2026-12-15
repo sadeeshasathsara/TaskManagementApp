@@ -18,6 +18,7 @@ import PrimaryButton from '../../components/PrimaryButton/PrimaryButton';
 import StaggerItem from '../../components/StaggerItem/StaggerItem';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import {
   getActiveBaseUrl,
   resetServerBaseUrl,
@@ -32,6 +33,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 export default function LoginScreen({ navigation }: Props) {
   const { signIn } = useAuth();
   const { showToast } = useToast();
+  const keyboardHeight = useKeyboardHeight();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -111,11 +113,18 @@ export default function LoginScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.canvas} />
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{
+          flex: 1,
+          paddingBottom: Platform.OS === 'android' ? keyboardHeight : 0,
+        }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            keyboardHeight > 0 && { paddingBottom: 32 },
+          ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}>
           <StaggerItem index={0} baseDelay={60} delayStep={70}>
             <View style={styles.brandRow}>
@@ -221,7 +230,10 @@ export default function LoginScreen({ navigation }: Props) {
         statusBarTranslucent
         onRequestClose={() => setServerModalVisible(false)}>
         <Pressable
-          style={styles.modalBackdrop}
+          style={[
+            styles.modalBackdrop,
+            { paddingBottom: keyboardHeight },
+          ]}
           onPress={() => setServerModalVisible(false)}>
           <Pressable style={styles.modalCard}>
             <Text style={styles.modalTitle}>Server Address</Text>

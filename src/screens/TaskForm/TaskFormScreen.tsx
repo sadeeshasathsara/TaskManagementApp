@@ -18,6 +18,7 @@ import QuantityStepper from '../../components/QuantityStepper/QuantityStepper';
 import StaggerItem from '../../components/StaggerItem/StaggerItem';
 import { useTasks } from '../../context/TaskContext';
 import { useToast } from '../../context/ToastContext';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { COLORS } from '../../theme';
 import { Employee, RootStackParamList, TaskStatus } from '../../types';
 import { formatCurrency } from '../../utils/format';
@@ -33,6 +34,7 @@ const STATUS_OPTIONS: { key: TaskStatus; label: string }[] = [
 
 export default function TaskFormScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const taskId = route.params?.taskId;
   const {
     employees,
@@ -154,11 +156,18 @@ export default function TaskFormScreen({ navigation, route }: Props) {
       />
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{
+          flex: 1,
+          paddingBottom: Platform.OS === 'android' ? keyboardHeight : 0,
+        }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            keyboardHeight > 0 && { paddingBottom: 28 },
+          ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}>
           <StaggerItem index={0} baseDelay={130} delayStep={70}>
             <View style={styles.card}>
@@ -318,7 +327,10 @@ export default function TaskFormScreen({ navigation, route }: Props) {
         <View
           style={[
             styles.footer,
-            { paddingBottom: Math.max(insets.bottom, 12) },
+            {
+              paddingBottom:
+                keyboardHeight > 0 ? 10 : Math.max(insets.bottom, 12),
+            },
           ]}>
           <View style={styles.footerRow}>
             <PrimaryButton

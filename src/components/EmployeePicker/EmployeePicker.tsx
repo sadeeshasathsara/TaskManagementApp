@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, HIT_SLOP } from '../../theme';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { AllocationMode, Employee } from '../../types';
 import { getAvatarTone, getInitials } from '../../utils/format';
 import Icon from '../Icon/Icon';
@@ -33,6 +34,7 @@ export default function EmployeePicker({
   onChange,
 }: EmployeePickerProps) {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const [modalVisible, setModalVisible] = useState(false);
   const [mode, setMode] = useState<AllocationMode>(
     selected.length > 1 ? 'team' : 'solo',
@@ -228,12 +230,20 @@ export default function EmployeePicker({
         animationType="slide"
         statusBarTranslucent
         onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.sheetBackdrop}>
+        <View
+          style={[
+            styles.sheetBackdrop,
+            { paddingBottom: keyboardHeight },
+          ]}>
           <Pressable
             style={{ flex: 1 }}
             onPress={() => setModalVisible(false)}
           />
-          <View style={styles.sheetCard}>
+          <View
+            style={[
+              styles.sheetCard,
+              keyboardHeight > 0 && { height: '90%' },
+            ]}>
             <View style={styles.sheetHandleWrap}>
               <View style={styles.sheetHandle} />
             </View>
@@ -358,7 +368,10 @@ export default function EmployeePicker({
             <View
               style={[
                 styles.sheetFooter,
-                { paddingBottom: Math.max(insets.bottom, 12) },
+                {
+                  paddingBottom:
+                    keyboardHeight > 0 ? 10 : Math.max(insets.bottom, 12),
+                },
               ]}>
               <PrimaryButton
                 title={
