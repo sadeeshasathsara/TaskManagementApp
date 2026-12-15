@@ -17,6 +17,17 @@ const styles = {
   errorBannerText: tw`flex-1 text-[13px] text-danger font-medium leading-[18px]`,
 
   submitWrap: tw`mt-1`,
+
+  serverTrigger: tw`mt-5 self-center flex-row items-center gap-1.5 px-3 py-2 rounded-lg`,
+  serverTriggerText: tw`text-[12px] font-medium text-muted`,
+
+  modalBackdrop: tw`flex-1 bg-black/50 items-center justify-center px-5`,
+  modalCard: tw`w-full max-w-[380px] bg-surface rounded-2xl border border-line p-5`,
+  modalTitle: tw`text-[17px] font-bold text-ink`,
+  modalSub: tw`text-[13px] text-muted mt-1 mb-4 leading-5`,
+  modalActions: tw`flex-row gap-2.5 mt-4`,
+  modalResetBtn: tw`mt-2.5 self-center py-1.5 px-2`,
+  modalResetText: tw`text-[12px] font-semibold text-muted`,
 };
 
 export default styles;

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StatusBar,
   Text,
@@ -16,6 +18,11 @@ import PrimaryButton from '../../components/PrimaryButton/PrimaryButton';
 import StaggerItem from '../../components/StaggerItem/StaggerItem';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import {
+  getActiveBaseUrl,
+  resetServerBaseUrl,
+  saveServerBaseUrl,
+} from '../../services/httpService';
 import { COLORS } from '../../theme';
 import { RootStackParamList } from '../../types';
 import styles from './style';
@@ -35,6 +42,34 @@ export default function LoginScreen({ navigation }: Props) {
     email?: string;
     password?: string;
   }>({});
+
+  const [serverModalVisible, setServerModalVisible] = useState(false);
+  const [serverInput, setServerInput] = useState('');
+  const [activeServerUrl, setActiveServerUrl] = useState('');
+
+  useEffect(() => {
+    getActiveBaseUrl().then(url => {
+      setActiveServerUrl(url);
+      setServerInput(url.replace(/\/api$/i, ''));
+    });
+  }, []);
+
+  const handleSaveServer = async () => {
+    const saved = await saveServerBaseUrl(serverInput);
+    setActiveServerUrl(saved);
+    setServerInput(saved.replace(/\/api$/i, ''));
+    setServerModalVisible(false);
+    setErrorMessage('');
+    showToast(`Server set to ${saved.replace(/\/api$/i, '')}`, 'info');
+  };
+
+  const handleResetServer = async () => {
+    const def = await resetServerBaseUrl();
+    setActiveServerUrl(def);
+    setServerInput(def.replace(/\/api$/i, ''));
+    setServerModalVisible(false);
+    showToast('Server reset to default', 'info');
+  };
 
   const validate = () => {
     const next: { email?: string; password?: string } = {};
@@ -108,64 +143,127 @@ export default function LoginScreen({ navigation }: Props) {
 
           <StaggerItem index={2} baseDelay={60} delayStep={70}>
             <View style={styles.formCard}>
-            {errorMessage ? (
-              <View style={styles.errorBanner}>
-                <View style={{ marginTop: 1 }}>
-                  <Icon name="alert" size={17} color={COLORS.danger} />
+              {errorMessage ? (
+                <View style={styles.errorBanner}>
+                  <View style={{ marginTop: 1 }}>
+                    <Icon name="alert" size={17} color={COLORS.danger} />
+                  </View>
+                  <Text style={styles.errorBannerText}>{errorMessage}</Text>
                 </View>
-                <Text style={styles.errorBannerText}>{errorMessage}</Text>
-              </View>
-            ) : null}
+              ) : null}
 
-            <FormInput
-              label="Work Email"
-              required
-              value={email}
-              onChangeText={val => {
-                setEmail(val);
-                if (fieldErrors.email) {
-                  setFieldErrors(prev => ({ ...prev, email: undefined }));
-                }
-              }}
-              placeholder="supervisor@company.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              error={fieldErrors.email}
-            />
-
-            <FormInput
-              label="Password"
-              required
-              value={password}
-              onChangeText={val => {
-                setPassword(val);
-                if (fieldErrors.password) {
-                  setFieldErrors(prev => ({ ...prev, password: undefined }));
-                }
-              }}
-              placeholder="Enter your password"
-              secureTextEntry={!showPassword}
-              rightIcon={showPassword ? 'eyeOff' : 'eye'}
-              onRightPress={() => setShowPassword(prev => !prev)}
-              returnKeyType="done"
-              onSubmitEditing={handleLogin}
-              error={fieldErrors.password}
-            />
-
-            <View style={styles.submitWrap}>
-              <PrimaryButton
-                title="Sign In"
-                loadingTitle="Signing in..."
-                loading={submitting}
-                onPress={handleLogin}
+              <FormInput
+                label="Work Email"
+                required
+                value={email}
+                onChangeText={val => {
+                  setEmail(val);
+                  if (fieldErrors.email) {
+                    setFieldErrors(prev => ({ ...prev, email: undefined }));
+                  }
+                }}
+                placeholder="supervisor@company.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="next"
+                error={fieldErrors.email}
               />
+
+              <FormInput
+                label="Password"
+                required
+                value={password}
+                onChangeText={val => {
+                  setPassword(val);
+                  if (fieldErrors.password) {
+                    setFieldErrors(prev => ({ ...prev, password: undefined }));
+                  }
+                }}
+                placeholder="Enter your password"
+                secureTextEntry={!showPassword}
+                rightIcon={showPassword ? 'eyeOff' : 'eye'}
+                onRightPress={() => setShowPassword(prev => !prev)}
+                returnKeyType="done"
+                onSubmitEditing={handleLogin}
+                error={fieldErrors.password}
+              />
+
+              <View style={styles.submitWrap}>
+                <PrimaryButton
+                  title="Sign In"
+                  loadingTitle="Signing in..."
+                  loading={submitting}
+                  onPress={handleLogin}
+                />
+              </View>
             </View>
-          </View>
           </StaggerItem>
+
+          <Pressable
+            onPress={() => setServerModalVisible(true)}
+            style={({ pressed }) => [
+              styles.serverTrigger,
+              pressed && { opacity: 0.65 },
+            ]}>
+            <Icon name="building" size={13} color={COLORS.muted} />
+            <Text style={styles.serverTriggerText} numberOfLines={1}>
+              Server: {activeServerUrl.replace(/^https?:\/\/|\/api$/gi, '')}
+            </Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={serverModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setServerModalVisible(false)}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setServerModalVisible(false)}>
+          <Pressable style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Server Address</Text>
+            <Text style={styles.modalSub}>
+              Enter your local server IP and port (e.g. 192.168.1.10:8000) to
+              connect from a physical device on the same Wi-Fi.
+            </Text>
+
+            <FormInput
+              label="Server IP / URL"
+              value={serverInput}
+              onChangeText={setServerInput}
+              placeholder="192.168.1.10:8000"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+            />
+
+            <View style={styles.modalActions}>
+              <PrimaryButton
+                title="Cancel"
+                variant="secondary"
+                compact
+                onPress={() => setServerModalVisible(false)}
+                style={{ flex: 1 }}
+              />
+              <PrimaryButton
+                title="Save"
+                compact
+                onPress={handleSaveServer}
+                style={{ flex: 1 }}
+              />
+            </View>
+
+            <Pressable
+              onPress={handleResetServer}
+              style={styles.modalResetBtn}>
+              <Text style={styles.modalResetText}>Reset to Default</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
